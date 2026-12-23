@@ -8,14 +8,20 @@ import {
     Brain,
     Check,
     ChevronRight,
+    Clock,
     Code2,
+    HeartHandshake,
     Image as ImageIcon,
     Languages,
     Layers,
+    MessageCircle,
     Mic,
     RotateCcw,
+    Sparkles,
+    Tag,
     User,
     UserPlus,
+    Users,
     Wrench,
     X,
     type LucideIcon,
@@ -34,6 +40,7 @@ const APP_ICON_MAP: Partial<Record<ContentAppId, IconId>> = {
 };
 const appIconId = (appId: ContentAppId): IconId => APP_ICON_MAP[appId] ?? appId as IconId;
 import type {
+    AuxiliaryApiBindingField,
     BindingConfig,
     BindingSlot,
     CharacterBinding,
@@ -72,7 +79,27 @@ type AppBindingScope = "global" | "character";
 type SingleBindingField = "apiConfigId" | "imageConfigId" | "voiceConfigId" | "presetId" | "userIdentityId";
 type MultiBindingField = "worldBookIds" | "regexIds";
 type BindingField = SingleBindingField | MultiBindingField;
-type AuxBindingField = "memorySummaryApiConfigId" | "embeddingApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId";
+type AuxBindingField = AuxiliaryApiBindingField;
+
+const ALL_AUX_FIELDS: AuxBindingField[] = [
+    "memorySummaryApiConfigId",
+    "embeddingApiConfigId",
+    "mascotApiConfigId",
+    "qaApiConfigId",
+    "reasoningTranslateApiConfigId",
+    "chatFollowUpApiConfigId",
+    "chatIdleReconnectApiConfigId",
+    "chatTimedWakeApiConfigId",
+    "chatPeriodCareApiConfigId",
+    "chatAnonymousQaReplyApiConfigId",
+    "chatRemarkApiConfigId",
+    "chatOfflineSummaryRetryApiConfigId",
+    "chatFriendRequestApiConfigId",
+    "chatNpcGenerateApiConfigId",
+    "momentsPostApiConfigId",
+    "momentsCommentApiConfigId",
+    "momentsNpcApiConfigId",
+];
 
 const BINDING_FIELD_VISUALS: Record<BindingField, { icon: LucideIcon; color: string }> = {
     apiConfigId: { icon: Code2, color: BINDING_ACCENTS.api },
@@ -90,6 +117,18 @@ const AUX_FIELD_VISUALS: Record<AuxBindingField, { icon: LucideIcon; color: stri
     mascotApiConfigId: { icon: Code2, color: BINDING_ACCENTS.api },
     reasoningTranslateApiConfigId: { icon: Languages, color: BINDING_ACCENTS.voice },
     qaApiConfigId: { icon: Wrench, color: BINDING_ACCENTS.api },
+    chatFollowUpApiConfigId: { icon: MessageCircle, color: CONTENT_APP_ACCENTS.chat },
+    chatIdleReconnectApiConfigId: { icon: Clock, color: CONTENT_APP_ACCENTS.chat },
+    chatTimedWakeApiConfigId: { icon: Clock, color: BINDING_ACCENTS.api },
+    chatPeriodCareApiConfigId: { icon: HeartHandshake, color: BINDING_ACCENTS.preset },
+    chatAnonymousQaReplyApiConfigId: { icon: MessageCircle, color: BINDING_ACCENTS.memory },
+    chatRemarkApiConfigId: { icon: Tag, color: BINDING_ACCENTS.preset },
+    chatOfflineSummaryRetryApiConfigId: { icon: Brain, color: BINDING_ACCENTS.regex },
+    chatFriendRequestApiConfigId: { icon: UserPlus, color: BINDING_ACCENTS.identity },
+    chatNpcGenerateApiConfigId: { icon: Users, color: BINDING_ACCENTS.embedding },
+    momentsPostApiConfigId: { icon: Sparkles, color: CONTENT_APP_ACCENTS.moments },
+    momentsCommentApiConfigId: { icon: MessageCircle, color: CONTENT_APP_ACCENTS.moments },
+    momentsNpcApiConfigId: { icon: Users, color: CONTENT_APP_ACCENTS.moments },
 };
 
 const APP_OVERRIDE_COLORS = CONTENT_APP_ACCENTS;
@@ -243,21 +282,12 @@ export function BindingManager() {
                 return { ...b, defaults, appOverrides: newOverrides };
             });
             const next: BindingConfig = { ...prev, globalDefaults: gd, appDefaults: newAppDefaults, characterBindings: newBindings };
-            if (prev.memorySummaryApiConfigId && !validSets.api.has(prev.memorySummaryApiConfigId)) {
-                next.memorySummaryApiConfigId = undefined;
-                dirty = true;
-            }
-            if (prev.embeddingApiConfigId && !validSets.api.has(prev.embeddingApiConfigId)) {
-                next.embeddingApiConfigId = undefined;
-                dirty = true;
-            }
-            if (prev.mascotApiConfigId && !validSets.api.has(prev.mascotApiConfigId)) {
-                next.mascotApiConfigId = undefined;
-                dirty = true;
-            }
-            if (prev.qaApiConfigId && !validSets.api.has(prev.qaApiConfigId)) {
-                next.qaApiConfigId = undefined;
-                dirty = true;
+            for (const auxField of ALL_AUX_FIELDS) {
+                const boundId = prev[auxField];
+                if (boundId && !validSets.api.has(boundId)) {
+                    next[auxField] = undefined;
+                    dirty = true;
+                }
             }
             if (dirty) {
                 saveBindingConfig(next);
@@ -498,6 +528,18 @@ export function BindingManager() {
             case "mascotApiConfigId": return "用于小卷对话与工具调用";
             case "reasoningTranslateApiConfigId": return "用于翻译思考过程（思维链）内容";
             case "qaApiConfigId": return "用于工坊答疑、诊断与内容开发";
+            case "chatFollowUpApiConfigId": return "未回复时的主动追发（未设则跟随聊天/全局）";
+            case "chatIdleReconnectApiConfigId": return "长时间冷场后的主动重连（未设则跟随聊天/全局）";
+            case "chatTimedWakeApiConfigId": return "定时主动消息与稍后联系（未设则跟随聊天/全局）";
+            case "chatPeriodCareApiConfigId": return "经期提醒与关心消息（未设则跟随聊天/全局）";
+            case "chatAnonymousQaReplyApiConfigId": return "收到匿名提问时的聊天回应（未设则跟随聊天/全局）";
+            case "chatRemarkApiConfigId": return "生成「TA 给你的备注」（未设则跟随聊天/全局）";
+            case "chatOfflineSummaryRetryApiConfigId": return "线下模式漏写摘要时的补提请求（未设则跟随当前主 API）";
+            case "chatFriendRequestApiConfigId": return "删好友/拒绝后的申请反应（未设则跟随聊天/全局）";
+            case "chatNpcGenerateApiConfigId": return "名片建档与生成配角（未设则跟随聊天/全局）";
+            case "momentsPostApiConfigId": return "角色定时/手动发朋友圈（未设则跟随朋友圈/全局）";
+            case "momentsCommentApiConfigId": return "角色评论与回复朋友圈（未设则跟随朋友圈/全局）";
+            case "momentsNpcApiConfigId": return "朋友圈 NPC 点赞评论与回复（未设则跟随朋友圈/全局）";
         }
     };
 
@@ -508,6 +550,18 @@ export function BindingManager() {
             case "mascotApiConfigId": return "小卷助手 API";
             case "reasoningTranslateApiConfigId": return "思维链翻译 API";
             case "qaApiConfigId": return "工坊 API";
+            case "chatFollowUpApiConfigId": return "主动追发 API";
+            case "chatIdleReconnectApiConfigId": return "冷场重连 API";
+            case "chatTimedWakeApiConfigId": return "定时主动消息 API";
+            case "chatPeriodCareApiConfigId": return "经期关心 API";
+            case "chatAnonymousQaReplyApiConfigId": return "匿名提问回复 API";
+            case "chatRemarkApiConfigId": return "生成备注 API";
+            case "chatOfflineSummaryRetryApiConfigId": return "线下摘要补提 API";
+            case "chatFriendRequestApiConfigId": return "好友申请反应 API";
+            case "chatNpcGenerateApiConfigId": return "名片建档/配角 API";
+            case "momentsPostApiConfigId": return "朋友圈发动态 API";
+            case "momentsCommentApiConfigId": return "朋友圈评论回复 API";
+            case "momentsNpcApiConfigId": return "朋友圈 NPC 互动 API";
         }
     };
 
@@ -589,7 +643,9 @@ export function BindingManager() {
         const currentValue = config[field];
         const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
         const selectedOption = options.find(o => o.id === currentValue);
-        const displayValue = selectedOption ? selectedOption.name : "继承全局";
+        const isChatFeatureField = field.startsWith("chat") || field.startsWith("moments");
+        const emptyLabel = isChatFeatureField ? "继承原绑定" : "继承全局";
+        const displayValue = selectedOption ? selectedOption.name : emptyLabel;
 
         return (
             <div key={field} className="binding-aux-select">
@@ -899,6 +955,8 @@ export function BindingManager() {
         const label = getAuxFieldLabel(field);
         const options = apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider }));
         const selectedValue = config[field];
+        const isChatFeatureField = field.startsWith("chat") || field.startsWith("moments");
+        const emptyOptionLabel = isChatFeatureField ? "继承原绑定（角色 / APP / 全局）" : "继承全局";
 
         return (
             <div className="modal-overlay" data-ui="modal" onClick={() => setActiveAuxSheetField(null)}>
@@ -933,7 +991,7 @@ export function BindingManager() {
                                 }}
                             >
                                 <span className="binding-sheet-check">{!selectedValue && <Check size={15} />}</span>
-                                <span className="binding-sheet-option-text">继承全局</span>
+                                <span className="binding-sheet-option-text">{emptyOptionLabel}</span>
                             </button>
                             {options.length === 0 ? (
                                 <div className="binding-sheet-empty">暂无可选 API 配置，请先在 API 设置页面创建。</div>
@@ -1074,6 +1132,27 @@ export function BindingManager() {
                             {renderAuxSelect("mascotApiConfigId", "小卷助手 API")}
                             {renderAuxSelect("qaApiConfigId", "工坊 API")}
                             {renderAuxSelect("reasoningTranslateApiConfigId", "思维链翻译 API")}
+                        </div>
+                    </section>
+
+                    <section className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-1">
+                            <p className="settings-menu-section-title">Chat Feature API Routes</p>
+                            <p className="binding-priority-note">单独指定聊天与朋友圈小功能的 API 路线，未设置时自动继承原有角色 / APP / 全局绑定。</p>
+                        </div>
+                        <div className="flex flex-col gap-3">
+                            {renderAuxSelect("chatFollowUpApiConfigId", "主动追发 API")}
+                            {renderAuxSelect("chatIdleReconnectApiConfigId", "冷场重连 API")}
+                            {renderAuxSelect("chatTimedWakeApiConfigId", "定时主动消息 API")}
+                            {renderAuxSelect("chatPeriodCareApiConfigId", "经期关心 API")}
+                            {renderAuxSelect("chatAnonymousQaReplyApiConfigId", "匿名提问回复 API")}
+                            {renderAuxSelect("chatRemarkApiConfigId", "生成备注 API")}
+                            {renderAuxSelect("chatOfflineSummaryRetryApiConfigId", "线下摘要补提 API")}
+                            {renderAuxSelect("chatFriendRequestApiConfigId", "好友申请反应 API")}
+                            {renderAuxSelect("chatNpcGenerateApiConfigId", "名片建档/配角 API")}
+                            {renderAuxSelect("momentsPostApiConfigId", "朋友圈发动态 API")}
+                            {renderAuxSelect("momentsCommentApiConfigId", "朋友圈评论回复 API")}
+                            {renderAuxSelect("momentsNpcApiConfigId", "朋友圈 NPC 互动 API")}
                         </div>
                     </section>
                 </>

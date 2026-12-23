@@ -33,6 +33,7 @@ import {
     loadPresets,
     loadWorldBooks,
     loadRegexes,
+    resolveOptionalAuxiliaryApiConfig,
     resolveUserIdentity,
 } from "./settings-storage";
 import type { PresetConfig, ApiConfig } from "./settings-types";
@@ -190,9 +191,15 @@ async function resolveAssemblerInput(
     const bindings = loadBindingConfig();
     const activeSlot = resolveBinding(bindings, characterId, "moments");
 
-    // 2. Load API config
-    let apiConfig: ApiConfig | null = null;
-    if (activeSlot.apiConfigId) {
+    // 2. Load API config (sub-task route overrides moments/global binding when set)
+    const taskApiRouteField =
+        task === "post"
+            ? "momentsPostApiConfigId"
+            : task === "npc" || task === "npc_reply"
+                ? "momentsNpcApiConfigId"
+                : "momentsCommentApiConfigId";
+    let apiConfig: ApiConfig | null = resolveOptionalAuxiliaryApiConfig(taskApiRouteField);
+    if (!apiConfig && activeSlot.apiConfigId) {
         const apiConfigs = loadApiConfigs();
         apiConfig = apiConfigs.find(c => c.id === activeSlot.apiConfigId) ?? null;
     }

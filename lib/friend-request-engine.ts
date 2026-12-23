@@ -153,7 +153,7 @@ async function generateAndStoreFriendRequest(
         const aiResponse = flattenCompletionResult(await generateChatCompletion(
             session,
             augmented,
-            { appId: "add_friend" as ContentAppId },
+            { appId: "add_friend" as ContentAppId, apiRouteField: "chatFriendRequestApiConfigId" },
         ));
 
         // Parse AI response: look for [添加好友]message or 放弃

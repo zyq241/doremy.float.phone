@@ -42,7 +42,7 @@ import { triggerDeleteFriendReaction } from "@/lib/friend-request-engine";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
 import { isAgentComputerConfigured } from "@/lib/agent-computer";
 import { CharacterComputerPage } from "./character-computer-page";
-import { resolveUserIdentity, loadApiConfigs, loadBindingConfig, loadPresets, resolveBinding } from "@/lib/settings-storage";
+import { resolveUserIdentity, loadApiConfigs, loadBindingConfig, loadPresets, resolveBinding, resolveOptionalAuxiliaryApiConfig } from "@/lib/settings-storage";
 import { sendLLMRequest } from "@/lib/chat-engine";
 import { clearStatusRegionConfig, getStatusRegionConfig, hasOwnStatusRegionConfig, saveStatusRegionConfig, presetSupportsStatusRegion, isCustomStatusRegionActive, STATUS_REGION_SCHEME_TARGET, STATUS_REGION_UPDATED_EVENT, type StatusRegionConfig } from "@/lib/chat-status-region";
 import { downloadFile } from "@/lib/download-utils";
@@ -785,7 +785,8 @@ export function ChatSettingsPanel({
             const charLabel = character?.name || characterName;
             const userLabel = userIdentity?.name || "用户";
             const slot = resolveBinding(loadBindingConfig(), session.contactId, "chat");
-            const config = loadApiConfigs().find(item => item.id === slot.apiConfigId);
+            const config = resolveOptionalAuxiliaryApiConfig("chatRemarkApiConfigId")
+                ?? loadApiConfigs().find(item => item.id === slot.apiConfigId);
             if (!config) throw new Error(`请先给${charLabel}绑定聊天 API`);
 
             const presets = loadPresets();

@@ -361,7 +361,51 @@ export type BindingConfig = {
     qaApiConfigId?: string;
     /** Auxiliary API: used to translate reasoning/chain-of-thought text (global, not per-character) */
     reasoningTranslateApiConfigId?: string;
+    /** Auxiliary API: used by chat proactive follow-ups (追发) */
+    chatFollowUpApiConfigId?: string;
+    /** Auxiliary API: used by chat idle reconnect (冷场重连) */
+    chatIdleReconnectApiConfigId?: string;
+    /** Auxiliary API: used by chat timed wakes (定时主动消息/稍后主动联系) */
+    chatTimedWakeApiConfigId?: string;
+    /** Auxiliary API: used by menstrual period care messages (经期关心) */
+    chatPeriodCareApiConfigId?: string;
+    /** Auxiliary API: used by anonymous QA chat replies (匿名提问回复) */
+    chatAnonymousQaReplyApiConfigId?: string;
+    /** Auxiliary API: used by chat remark generation (TA 给你的备注) */
+    chatRemarkApiConfigId?: string;
+    /** Auxiliary API: used by offline summary retry (线下摘要补提) */
+    chatOfflineSummaryRetryApiConfigId?: string;
+    /** Auxiliary API: used by friend request reactions (删好友/拒绝后的申请反应) */
+    chatFriendRequestApiConfigId?: string;
+    /** Auxiliary API: used by contact card / NPC generation (名片建档/生成配角) */
+    chatNpcGenerateApiConfigId?: string;
+    /** Auxiliary API: used by moments AI post generation (朋友圈发动态) */
+    momentsPostApiConfigId?: string;
+    /** Auxiliary API: used by moments AI comments/replies (朋友圈评论与回复) */
+    momentsCommentApiConfigId?: string;
+    /** Auxiliary API: used by moments NPC reactions/replies (朋友圈 NPC 互动) */
+    momentsNpcApiConfigId?: string;
 };
+
+/** 辅助 / 小功能独立 API 路由字段 */
+export type AuxiliaryApiBindingField =
+    | "memorySummaryApiConfigId"
+    | "embeddingApiConfigId"
+    | "mascotApiConfigId"
+    | "qaApiConfigId"
+    | "reasoningTranslateApiConfigId"
+    | "chatFollowUpApiConfigId"
+    | "chatIdleReconnectApiConfigId"
+    | "chatTimedWakeApiConfigId"
+    | "chatPeriodCareApiConfigId"
+    | "chatAnonymousQaReplyApiConfigId"
+    | "chatRemarkApiConfigId"
+    | "chatOfflineSummaryRetryApiConfigId"
+    | "chatFriendRequestApiConfigId"
+    | "chatNpcGenerateApiConfigId"
+    | "momentsPostApiConfigId"
+    | "momentsCommentApiConfigId"
+    | "momentsNpcApiConfigId";
 
 // --- Chat Toolbox ---
 export type RestToolPackageConfig = {

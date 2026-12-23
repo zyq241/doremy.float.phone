@@ -176,6 +176,7 @@ export function startFollowUpService() {
             void requestBackgroundChatReply(detail.sessionId, {
                 appId: "chat",
                 appTags: ["chat", "text", "anonymous_qa"],
+                apiRouteField: "chatAnonymousQaReplyApiConfigId",
             });
         };
         window.addEventListener("anonymous-qa-reply-requested", anonymousQaReplyHandler);
@@ -269,7 +270,7 @@ export function scheduleFollowUp(sessionId: string, count: number, stateValues?:
 
 export async function requestBackgroundChatReply(
     sessionId: string,
-    options?: { ephemeralSystemNote?: string; channel?: ChatChannel; appId?: string; appTags?: string[]; skipFollowUp?: boolean; allowSleeping?: boolean },
+    options?: { ephemeralSystemNote?: string; channel?: ChatChannel; appId?: string; appTags?: string[]; apiRouteField?: import("./settings-types").AuxiliaryApiBindingField; skipFollowUp?: boolean; allowSleeping?: boolean },
 ): Promise<{ ok: boolean; skipped?: string }> {
     if (backgroundReplyFiringSet.has(sessionId)) return { ok: false, skipped: "already_running" };
     const session = loadChatSessions().find(s => s.id === sessionId);
@@ -289,6 +290,7 @@ export async function requestBackgroundChatReply(
             {
                 appId: options?.appId,
                 appTags: options?.appTags ?? (session.isGroup ? undefined : ["chat", "text"]),
+                apiRouteField: options?.apiRouteField,
                 signal: backgroundController.signal,
                 // 定时查岗等事件可带一句「该怎么回应」，只作用于这一轮
                 ephemeralSystemNote: options?.ephemeralSystemNote,
@@ -582,7 +584,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
             rounds = await generateBackgroundCompletionRounds(
                 session,
                 messagesWithHint,
-                { followUpCount: count, followUpDelay: sched.delaySec ?? 60, appTags: ["chat", "text", "followup"], signal: turn.signal },
+                { followUpCount: count, followUpDelay: sched.delaySec ?? 60, appTags: ["chat", "text", "followup"], apiRouteField: "chatFollowUpApiConfigId", signal: turn.signal },
             );
         } finally {
             stopBailoutHeartbeat();
@@ -758,6 +760,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
             {
                 appTags: ["chat", "text", "idle_wake"],
                 timedWakeElapsedMinutes: elapsedMinutes,
+                apiRouteField: "chatIdleReconnectApiConfigId",
                 signal: turn.signal,
             },
         );
@@ -872,6 +875,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
                 appTags: ["chat", "text", wakeTag],
                 timedWakeElapsedMinutes: elapsedMinutes,
                 timedWakeIntent: sched.intent,
+                apiRouteField: "chatTimedWakeApiConfigId",
                 signal: turn.signal,
             },
         );
@@ -945,6 +949,7 @@ async function fireMenstrualPeriodCare(input: {
             {
                 appTags: ["chat", "text", "period_care"],
                 periodCareContext: input.event.context,
+                apiRouteField: "chatPeriodCareApiConfigId",
                 signal: turn.signal,
             },
         );

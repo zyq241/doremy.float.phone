@@ -10,6 +10,7 @@ import type {
     VoiceApiConfig,
     ImageGenerationSettings,
     OpenAiImagePreset,
+    AuxiliaryApiBindingField,
     BindingConfig,
     BindingSlot,
     CharacterBinding,
@@ -1158,13 +1159,25 @@ export function removeApiConfigReferences(apiConfigId: string): void {
         })),
     };
     if (config.appDefaults) next.appDefaults = cleanSlotMap(config.appDefaults);
-    const auxFields = [
+    const auxFields: AuxiliaryApiBindingField[] = [
         "memorySummaryApiConfigId",
         "embeddingApiConfigId",
         "mascotApiConfigId",
         "qaApiConfigId",
         "reasoningTranslateApiConfigId",
-    ] as const;
+        "chatFollowUpApiConfigId",
+        "chatIdleReconnectApiConfigId",
+        "chatTimedWakeApiConfigId",
+        "chatPeriodCareApiConfigId",
+        "chatAnonymousQaReplyApiConfigId",
+        "chatRemarkApiConfigId",
+        "chatOfflineSummaryRetryApiConfigId",
+        "chatFriendRequestApiConfigId",
+        "chatNpcGenerateApiConfigId",
+        "momentsPostApiConfigId",
+        "momentsCommentApiConfigId",
+        "momentsNpcApiConfigId",
+    ];
     for (const field of auxFields) {
         if (next[field] === apiConfigId) {
             delete next[field];
@@ -1250,7 +1263,7 @@ export function resolveBinding(
  * Falls back to global default apiConfigId if not explicitly set.
  */
 export function resolveAuxiliaryApiConfig(
-    field: "memorySummaryApiConfigId" | "embeddingApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId"
+    field: AuxiliaryApiBindingField
 ): ApiConfig | null {
     const config = loadBindingConfig();
     const apiConfigs = loadApiConfigs();
@@ -1264,6 +1277,32 @@ export function resolveAuxiliaryApiConfig(
         return apiConfigs.find(c => c.id === config.globalDefaults.apiConfigId) ?? null;
     }
     return null;
+}
+
+/**
+ * Resolve an optional override API config ID for a specific chat/moments sub-feature.
+ * Returns undefined if unset or pointing to a deleted config so callers keep their
+ * normal character/app/global cascade fallback intact.
+ */
+export function resolveOptionalAuxiliaryApiConfig(
+    field: AuxiliaryApiBindingField | undefined
+): ApiConfig | null {
+    if (!field) return null;
+    const config = loadBindingConfig();
+    const auxId = config[field];
+    if (!auxId) return null;
+    const apiConfigs = loadApiConfigs();
+    return apiConfigs.find(c => c.id === auxId) ?? null;
+}
+
+/**
+ * Resolve only the bound API config ID for an optional sub-feature override.
+ * Returns undefined when unset or stale.
+ */
+export function resolveOptionalAuxiliaryApiConfigId(
+    field: AuxiliaryApiBindingField | undefined
+): string | undefined {
+    return resolveOptionalAuxiliaryApiConfig(field)?.id;
 }
 
 // --- Migration from legacy CharacterSettingsOverride ---

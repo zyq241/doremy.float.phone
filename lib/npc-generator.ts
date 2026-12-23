@@ -7,7 +7,7 @@
 // 标签格式输出。API 配置仍沿用角色的聊天绑定（只取 config，不取预设/正则）。
 
 import { simpleLLMCall } from "./api-helpers";
-import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveOptionalAuxiliaryApiConfig } from "./settings-storage";
 import { createCharacter, loadCharacters, saveCharacters } from "./character-storage";
 import {
     addCharacterWorldRelation,
@@ -184,12 +184,12 @@ async function runGeneration(
     const { hint } = options;
     const safeCount = Math.min(Math.max(1, Math.round(options.count) || 1), NPC_GENERATE_MAX_COUNT);
 
-    // API 配置沿用角色的聊天绑定（只取 config；预设/正则一概不用）
+    // 优先使用「名片建档 / 配角生成 API」路由绑定；未设置时沿用角色的聊天绑定（只取 config；预设/正则一概不用）
     const bindings = loadBindingConfig();
     const slot = resolveBinding(bindings, targetCharacterId, "chat");
-    if (!slot.apiConfigId) throw new Error("尚未绑定 API 配置，请先在绑定设置中配置。");
-    const apiConfig = loadApiConfigs().find(c => c.id === slot.apiConfigId);
-    if (!apiConfig) throw new Error("绑定的 API 配置不存在。");
+    const overrideConfig = resolveOptionalAuxiliaryApiConfig("chatNpcGenerateApiConfigId");
+    const apiConfig = overrideConfig ?? (slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) ?? null : null);
+    if (!apiConfig) throw new Error(slot.apiConfigId ? "绑定的 API 配置不存在。" : "尚未绑定 API 配置，请先在绑定设置中配置。");
 
     // 记忆：核心记忆全量；长期记忆按「人际关系/生活圈 + 用户要求」检索。
     // 检索失败降级为不注入，不阻断生成。

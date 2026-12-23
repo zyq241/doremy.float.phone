@@ -33,7 +33,7 @@ import {
 } from "./chat-storage";
 import { extractTextToolDirectiveText, stripMalformedTextToolDirectives, stripTextToolDirectives } from "./text-tool-protocol";
 import { applyWithProtectedAvatarDecisionMarkers, findUserAvatarChangeIntent } from "./chat-avatar-intent";
-import type { ApiConfig, PresetConfig, Prompt, PromptOrderEntry, RegexConfig } from "./settings-types";
+import type { ApiConfig, AuxiliaryApiBindingField, PresetConfig, Prompt, PromptOrderEntry, RegexConfig } from "./settings-types";
 import type { CustomAppPromptProfile } from "./custom-app-types";
 import {
     resolveBinding,
@@ -42,6 +42,7 @@ import {
     loadPresets,
     loadWorldBooks,
     loadRegexes,
+    resolveOptionalAuxiliaryApiConfigId,
     resolveUserIdentity,
 } from "./settings-storage";
 import { assemblePromptPayload, applyOutputRegex, type LLMMessage, type LLMContentPart } from "./llm-prompt-assembler";
@@ -439,6 +440,10 @@ type ChatPromptBuildOptions = {
     includeDirectChatEntries?: boolean;
     /** Prevent cross-app timeline and memory context from entering one-off source extraction. */
     isolatedPromptContext?: boolean;
+    /** Optional per-request API config override (used by chat sub-feature routing). */
+    apiConfigId?: string;
+    /** Optional auxiliary binding slot whose API config overrides the normal cascade when set. */
+    apiRouteField?: AuxiliaryApiBindingField;
 };
 
 function matchesPromptProfileRef(prompt: { identifier: string; name?: string }, refs: Set<string>): boolean {
@@ -1881,13 +1886,20 @@ export async function buildChatPromptMessages(
     const resolvedAppId = options?.appId ?? "chat";
     const bindings = loadBindingConfig();
     const activeSlot = resolveBinding(bindings, character.id, resolvedAppId);
+    const apiConfigs = loadApiConfigs();
 
-    if (!activeSlot.apiConfigId) {
+    // 优先使用显式传入的 apiConfigId 或子功能路由绑定；未设置或已失效时回落到正常级联绑定。
+    const overrideApiConfigId = options?.apiConfigId
+        || resolveOptionalAuxiliaryApiConfigId(options?.apiRouteField);
+    const effectiveApiConfigId = (overrideApiConfigId && apiConfigs.some(c => c.id === overrideApiConfigId))
+        ? overrideApiConfigId
+        : activeSlot.apiConfigId;
+
+    if (!effectiveApiConfigId) {
         throw new ChatEngineError(`No API Configuration bound for ${character.name}. Please go to Settings -> Chat to assign one.`);
     }
 
-    const apiConfigs = loadApiConfigs();
-    const config = apiConfigs.find(c => c.id === activeSlot.apiConfigId);
+    const config = apiConfigs.find(c => c.id === effectiveApiConfigId);
     if (!config) throw new ChatEngineError(`API Configuration not found for ${character.name}.`);
 
     const presets = loadPresets();
@@ -2330,8 +2342,11 @@ export async function generateOfflineChatCompletion(
             },
         ];
         throwIfAborted(options?.signal);
+        // 补提请求可单独走更便宜的小功能 API 路线；未绑定时回退当前会话主 API
+        const retryOverrideId = resolveOptionalAuxiliaryApiConfigId("chatOfflineSummaryRetryApiConfigId");
+        const retryConfig = (retryOverrideId && loadApiConfigs().find(c => c.id === retryOverrideId)) || config;
         // 补提请求不带 onReasoning：避免用补提请求的思维链覆盖主请求已累积的完整思维链
-        const retryRaw = stripPresetTexts(await sendLLMRequest(config, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
+        const retryRaw = stripPresetTexts(await sendLLMRequest(retryConfig, preset, retryMessages, regexes, meta, { ...requestOptions, onReasoning: undefined }), preset);
         const retried = parseOfflineResponse(retryRaw, summaryTag);
         if (retried.summary.trim()) {
             parsed = { ...parsed, summary: retried.summary.trim() };
